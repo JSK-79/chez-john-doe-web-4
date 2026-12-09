@@ -8,7 +8,7 @@ export default [
   { 
     languageOptions: { globals: globals.browser }, 
     rules: { 
-       eqeqeq: "error",
+      "eqeqeq": "error",
       "no-var": "error", 
       "prefer-const": "error",
     }, 
