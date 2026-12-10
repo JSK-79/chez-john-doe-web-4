@@ -66,4 +66,24 @@ export function afficherPanier(lignes, total, nombreArticles) {
 //   - type vaut "succes" ou "erreur" : ajoutez la classe "message--succes" ou "message--erreur" ;
 //   - si details n'est pas vide, affichez-les dans une liste <ul> (US-15).
 //
-// export function afficherMessage(texte, type, details = []) { … }
+
+export function afficherMessage(texte, type, details = []) {
+  zoneMessage.innerHTML = "";
+  zoneMessage.className = `message message--${type}`;
+
+  const paragraphe = document.createElement("p");
+  paragraphe.textContent = texte;
+  zoneMessage.appendChild(paragraphe);
+
+  if (details.length > 0) {
+    const liste = document.createElement("ul");
+
+    details.forEach((detail) => {
+      const element = document.createElement("li");
+      element.textContent = detail;
+      liste.appendChild(element);
+    });
+
+    zoneMessage.appendChild(liste);
+  }
+}
