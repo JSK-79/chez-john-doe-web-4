@@ -33,7 +33,8 @@ async function chargerCarte() {
   try {
     plats = await obtenirJSON(`${API}/plats`);
     uiCarte.effacerEtat();
-    uiCarte.afficherPlats(plats);
+    uiCarte.afficherPlats(plats, stocks);
+    chargerStocks(); 
   } catch (erreur) {
     uiCarte.afficherErreur(
       erreur.message || "Impossible de charger la carte.",
@@ -43,14 +44,30 @@ async function chargerCarte() {
     enChargement = false;
   }
 }
-//     afficher les plats            (US-06 : remplir aussi la liste des catégories)
-//     chargerStocks();              (US-08 : sans await, la carte s'affiche tout de suite)
-//   } catch (erreur) {
-//     afficher l'erreur avec un bouton « Réessayer » qui rappelle chargerCarte
-//   } finally {
-//     …
-//   }
-// }
+
+//(US-06 : remplir aussi la liste des catégories)
+
+//(US-08 : sans await, la carte s'affiche tout de suite)
+const stocks = new Map(); // id → quantité (US-08)
+
+
+async function chargerStocks() {
+  const resultats = await Promise.allSettled(
+    plats.map((plat) => obtenirJSON(`${API}/stock/${plat.id}`)),
+  );
+
+  stocks.clear();
+
+  resultats.forEach((resultat, index) => {
+    const plat = plats[index];
+    if (resultat.status === "fulfilled") {
+      const quantite = resultat.value.stock ?? resultat.value.quantite;
+      stocks.set(plat.id, quantite);
+    }
+  });
+
+  uiCarte.afficherPlats(plats, stocks);
+}
 
 // ---------------------------------------------------------------------------
 // US-06 et US-07 : réafficher selon le filtre et le tri choisis
