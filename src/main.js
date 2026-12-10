@@ -10,8 +10,8 @@ import { API, obtenirJSON} from "./api/client.js"
 // import { listerCategories, filtrerParCategorie, trierPlats } from "./metier/carte.js";
 import { creerPanier } from "./metier/panier.js";
 // import { sauvegarderPanier, chargerPanier } from "./metier/stockage.js";
- import * as uiCarte from "./ui/carte.js";
-// import * as uiPanier from "./ui/panier.js";
+import * as uiCarte from "./ui/carte.js";
+import * as uiPanier from "./ui/panier.js";
 
 // ---------------------------------------------------------------------------
 // L'état de l'application
@@ -78,10 +78,8 @@ async function chargerCarte() {
 // uiCarte.champRecherche.addEventListener("input", async () => { … });
 
 // ---------------------------------------------------------------------------
-// US-11 : le bouton « Ajouter » de chaque plat
+// US-11 : ajouter un plat au panier
 uiCarte.liste.addEventListener("click", (evenement) => {
-  console.log("Clic détecté");
-
   const bouton = evenement.target.closest("button[data-id]");
 
   if (!bouton) return;
@@ -91,12 +89,45 @@ uiCarte.liste.addEventListener("click", (evenement) => {
   if (!plat) return;
 
   panier.ajouter(plat);
-
-  console.log(panier.lignes());
+  rafraichirPanier();
 });
 
-// ---------------------------------------------------------------------------
-// US-12 : les boutons + / − / ✕ du panier (délégation, avec data-action)
+// US-12 : afficher et gérer le panier
+
+function rafraichirPanier() {
+  uiPanier.afficherPanier(
+    panier.lignes(),
+    panier.total(),
+    panier.nombreArticles()
+  );
+}
+
+uiPanier.listeLignes.addEventListener("click", (evenement) => {
+  const bouton = evenement.target.closest("button[data-action]");
+
+  if (!bouton) return;
+
+  const id = bouton.dataset.id;
+  const action = bouton.dataset.action;
+
+  const ligne = panier.lignes().find((element) => element.id === id);
+
+  if (!ligne) return;
+
+  if (action === "plus") {
+    panier.changerQuantite(id, ligne.quantite + 1);
+  }
+
+  if (action === "moins") {
+    panier.changerQuantite(id, ligne.quantite - 1);
+  }
+
+  if (action === "supprimer") {
+    panier.retirer(id);
+  }
+
+  rafraichirPanier();
+});
 // US-13 : sauvegarder après chaque changement
 // ---------------------------------------------------------------------------
 // function rafraichirPanier() { … }
@@ -119,7 +150,6 @@ uiCarte.liste.addEventListener("click", (evenement) => {
 
 
 
-// ---------------------------------------------------------------------------
 // Démarrage
-// ---------------------------------------------------------------------------
 chargerCarte();
+rafraichirPanier();

@@ -1,8 +1,8 @@
+
 // Le panier du client.
 // Règle : ce fichier ne touche PAS au DOM.
 
 export function creerPanier() {
-  // La Map est privée grâce à la closure.
   const contenu = new Map();
 
   return {
@@ -26,7 +26,39 @@ export function creerPanier() {
 
     lignes() {
       return [...contenu.values()];
+    },
+
+    changerQuantite(id, quantite) {
+      const ligne = contenu.get(id);
+
+      if (!ligne) return;
+
+      if (quantite <= 0) {
+        contenu.delete(id);
+      } else {
+        contenu.set(id, {
+          ...ligne,
+          quantite
+        });
+      }
+    },
+
+    retirer(id) {
+      contenu.delete(id);
+    },
+
+    total() {
+      return this.lignes().reduce(
+        (somme, ligne) => somme + ligne.prix * ligne.quantite,
+        0
+      );
+    },
+
+    nombreArticles() {
+      return this.lignes().reduce(
+        (somme, ligne) => somme + ligne.quantite,
+        0
+      );
     }
   };
 }
-
