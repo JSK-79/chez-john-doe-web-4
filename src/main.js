@@ -9,7 +9,7 @@ import { API, obtenirJSON} from "./api/client.js"
 // import { API, obtenirJSON, envoyerJSON, ErreurHttp } from "./api/client.js";
 // import { listerCategories, filtrerParCategorie, trierPlats } from "./metier/carte.js";
 import { creerPanier } from "./metier/panier.js";
-// import { sauvegarderPanier, chargerPanier } from "./metier/stockage.js";
+import { sauvegarderPanier, chargerPanier } from "./metier/stockage.js";
 import * as uiCarte from "./ui/carte.js";
 import * as uiPanier from "./ui/panier.js";
 
@@ -18,7 +18,14 @@ import * as uiPanier from "./ui/panier.js";
 // ---------------------------------------------------------------------------
  let plats = [];              // la carte complète, telle que reçue du serveur
 // let stocks = new Map();      // id → quantité (US-08)
-const panier = creerPanier(); 
+const panier = creerPanier();
+
+
+chargerPanier().forEach((ligne) => {
+  for (let i = 0; i < ligne.quantite; i++) {
+    panier.ajouter(ligne);
+  }
+});
 
 // ---------------------------------------------------------------------------
 // US-04 et US-05 : charger la carte
@@ -95,6 +102,8 @@ uiCarte.liste.addEventListener("click", (evenement) => {
 // US-12 : afficher et gérer le panier
 
 function rafraichirPanier() {
+  sauvegarderPanier(panier.lignes());
+
   uiPanier.afficherPanier(
     panier.lignes(),
     panier.total(),
