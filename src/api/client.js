@@ -43,10 +43,15 @@ export async function obtenirJSON(url, options = {}) {
 
 // ---------------------------------------------------------------------------
 // US-14 : envoyerJSON(url, donnees, options)
-//   - envoie donnees en POST, au format JSON :
-//       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(donnees)
-//   - réutilise obtenirJSON pour la gestion des erreurs.
-//
-// export async function envoyerJSON(url, donnees, options = {}) {
-//   …
-// }
+export async function envoyerJSON(url, donnees, options = {}) {
+  return obtenirJSON(url, {
+    ...options,
+    method: "POST",
+    headers: {
+      ...options.headers,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(donnees),
+  });
+}
+
