@@ -22,6 +22,7 @@ import * as uiCarte from "./ui/carte.js";
 // L'état de l'application
 // ---------------------------------------------------------------------------
 let plats = []; // la carte complète, telle que reçue du serveur
+let platsRecherche = null;
 // let stocks = new Map();      // id → quantité (US-08)
 // const panier = creerPanier(); // US-11 ; US-13 : creerPanier(chargerPanier())
 
@@ -70,7 +71,8 @@ function rafraichirCarte() {
   const categorie = uiCarte.selectCategorie.value;
   const critere = uiCarte.selectTri.value;
 
-  const platsFiltres = filtrerParCategorie(plats, categorie);
+  const platsAAfficher = platsRecherche ?? plats;
+  const platsFiltres = filtrerParCategorie(platsAAfficher, categorie);
   const platsTries = trierPlats(platsFiltres, critere);
 
   uiCarte.afficherPlats(platsTries, stocks);
@@ -119,8 +121,38 @@ async function chargerStocks() {
 // ---------------------------------------------------------------------------
 // US-09 et US-10 : la recherche
 // ---------------------------------------------------------------------------
-// let controleur = null;
-// uiCarte.champRecherche.addEventListener("input", async () => { … });
+async function rechercherPlats(terme) {
+  if (terme.length < 2) {
+    platsRecherche = null;
+    uiCarte.effacerEtat();
+    rafraichirCarte();
+    return;
+  }
+
+  try {
+    const reponse = await obtenirJSON(
+      `${API}/recherche?q=${encodeURIComponent(terme)}`,
+    );
+
+    const idsTrouves = new Set(
+      reponse.resultats.map((resultat) => resultat.id),
+    );
+
+    platsRecherche = plats.filter((plat) => idsTrouves.has(plat.id));
+
+    uiCarte.effacerEtat();
+    rafraichirCarte();
+  } catch (erreur) {
+    uiCarte.afficherErreur(
+      erreur.message || "Impossible d'effectuer la recherche.",
+      () => rechercherPlats(terme),
+    );
+  }
+}
+
+uiCarte.champRecherche.addEventListener("input", () => {
+  rechercherPlats(uiCarte.champRecherche.value.trim());
+});
 
 // ---------------------------------------------------------------------------
 // US-11 : le bouton « Ajouter » de chaque plat
