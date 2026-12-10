@@ -82,4 +82,19 @@ export function effacerEtat() {
 //   Ajoute une <option value="…"> par catégorie dans selectCategorie
 //   (l'option « Toutes les catégories » est déjà dans le HTML).
 //
-// export function remplirCategories(categories) { … }
+export function remplirCategories(categories) {
+  // Supprimer les anciennes catégories pour éviter les doublons.
+  selectCategorie
+    .querySelectorAll("option:not(:first-child)")
+    .forEach((option) => {
+      option.remove();
+    });
+
+  // Ajouter une option pour chaque catégorie.
+  for (const categorie of categories) {
+    const option = document.createElement("option");
+    option.value = categorie;
+    option.textContent = categorie;
+    selectCategorie.appendChild(option);
+  }
+}

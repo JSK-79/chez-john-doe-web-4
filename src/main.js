@@ -5,25 +5,26 @@
 import "./style.css";
 
 // Décommentez les imports au fur et à mesure des user stories :
-import { API, obtenirJSON} from "./api/client.js"
+import { API, obtenirJSON } from "./api/client.js";
 // import { API, obtenirJSON, envoyerJSON, ErreurHttp } from "./api/client.js";
+import { listerCategories, filtrerParCategorie } from "./metier/carte.js";
 // import { listerCategories, filtrerParCategorie, trierPlats } from "./metier/carte.js";
 // import { creerPanier } from "./metier/panier.js";
 // import { sauvegarderPanier, chargerPanier } from "./metier/stockage.js";
- import * as uiCarte from "./ui/carte.js";
+import * as uiCarte from "./ui/carte.js";
 // import * as uiPanier from "./ui/panier.js";
 
 // ---------------------------------------------------------------------------
 // L'état de l'application
 // ---------------------------------------------------------------------------
- let plats = [];              // la carte complète, telle que reçue du serveur
+let plats = []; // la carte complète, telle que reçue du serveur
 // let stocks = new Map();      // id → quantité (US-08)
 // const panier = creerPanier(); // US-11 ; US-13 : creerPanier(chargerPanier())
 
 // ---------------------------------------------------------------------------
 // US-04 et US-05 : charger la carte
 // ---------------------------------------------------------------------------
- let enChargement = false;
+let enChargement = false;
 
 async function chargerCarte() {
   if (enChargement) return;
@@ -33,8 +34,16 @@ async function chargerCarte() {
   try {
     plats = await obtenirJSON(`${API}/plats`);
     uiCarte.effacerEtat();
-    uiCarte.afficherPlats(plats, stocks);
-    chargerStocks(); 
+
+    // US-06 : remplir aussi la liste des catégories
+    const categories = listerCategories(plats);
+    uiCarte.remplirCategories(categories);
+
+    // Afficher les plats selon la catégorie sélectionnée
+    rafraichirCarte();
+
+    // US-08 : sans await, la carte s'affiche tout de suite
+    chargerStocks();
   } catch (erreur) {
     uiCarte.afficherErreur(
       erreur.message || "Impossible de charger la carte.",
@@ -50,6 +59,17 @@ async function chargerCarte() {
 //(US-08 : sans await, la carte s'affiche tout de suite)
 const stocks = new Map(); // id → quantité (US-08)
 
+// ---------------------------------------------------------------------------
+// US-06 et US-07 : réafficher selon le filtre et le tri choisis
+// ---------------------------------------------------------------------------
+function rafraichirCarte() {
+  const categorie = uiCarte.selectCategorie.value;
+  const platsFiltres = filtrerParCategorie(plats, categorie);
+
+  uiCarte.afficherPlats(platsFiltres, stocks);
+}
+
+uiCarte.selectCategorie.addEventListener("change", rafraichirCarte);
 
 async function chargerStocks() {
   const resultats = await Promise.allSettled(
@@ -66,7 +86,7 @@ async function chargerStocks() {
     }
   });
 
-  uiCarte.afficherPlats(plats, stocks);
+  rafraichirCarte();
 }
 
 // ---------------------------------------------------------------------------
@@ -121,9 +141,6 @@ async function chargerStocks() {
 // ---------------------------------------------------------------------------
 // chargerCarte();
 // rafraichirPanier();
-
-
-
 
 // ---------------------------------------------------------------------------
 // Démarrage
