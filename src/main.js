@@ -5,21 +5,21 @@
 import "./style.css";
 
 // Décommentez les imports au fur et à mesure des user stories :
- import { API, obtenirJSON, envoyerJSON, ErreurHttp } from "./api/client.js";
+import { API, obtenirJSON } from "./api/client.js";
+// import { API, obtenirJSON, envoyerJSON, ErreurHttp } from "./api/client.js";
 // import { listerCategories, filtrerParCategorie, trierPlats } from "./metier/carte.js";
-import { creerPanier } from "./metier/panier.js";
-import { sauvegarderPanier, chargerPanier } from "./metier/stockage.js";
+// import { creerPanier } from "./metier/panier.js";
+// import { sauvegarderPanier, chargerPanier } from "./metier/stockage.js";
 import * as uiCarte from "./ui/carte.js";
-import * as uiPanier from "./ui/panier.js";
-
+// import * as uiPanier from "./ui/panier.js";
 
 // ---------------------------------------------------------------------------
 // L'état de l'application
 // ---------------------------------------------------------------------------
- let plats = [];              // la carte complète, telle que reçue du serveur
+let plats = []; // la carte complète, telle que reçue du serveur
+let platsRecherche = null;
 // let stocks = new Map();      // id → quantité (US-08)
 const panier = creerPanier();
-
 
 chargerPanier().forEach((ligne) => {
   for (let i = 0; i < ligne.quantite; i++) {
@@ -30,7 +30,7 @@ chargerPanier().forEach((ligne) => {
 // ---------------------------------------------------------------------------
 // US-04 et US-05 : charger la carte
 // ---------------------------------------------------------------------------
- let enChargement = false;
+let enChargement = false;
 
 async function chargerCarte() {
   if (enChargement) return;
@@ -40,8 +40,16 @@ async function chargerCarte() {
   try {
     plats = await obtenirJSON(`${API}/plats`);
     uiCarte.effacerEtat();
-    uiCarte.afficherPlats(plats, stocks);
-    chargerStocks(); 
+
+    // US-06 : remplir aussi la liste des catégories
+    const categories = listerCategories(plats);
+    uiCarte.remplirCategories(categories);
+
+    // Afficher les plats selon la catégorie sélectionnée
+    rafraichirCarte();
+
+    // US-08 : sans await, la carte s'affiche tout de suite
+    chargerStocks();
   } catch (erreur) {
     uiCarte.afficherErreur(
       erreur.message || "Impossible de charger la carte.",
@@ -57,6 +65,22 @@ async function chargerCarte() {
 //(US-08 : sans await, la carte s'affiche tout de suite)
 const stocks = new Map(); // id → quantité (US-08)
 
+// ---------------------------------------------------------------------------
+// US-06 et US-07 : réafficher selon le filtre et le tri choisis
+// ---------------------------------------------------------------------------
+function rafraichirCarte() {
+  const categorie = uiCarte.selectCategorie.value;
+  const critere = uiCarte.selectTri.value;
+
+  const platsAAfficher = platsRecherche ?? plats;
+  const platsFiltres = filtrerParCategorie(platsAAfficher, categorie);
+  const platsTries = trierPlats(platsFiltres, critere);
+
+  uiCarte.afficherPlats(platsTries, stocks);
+}
+
+uiCarte.selectCategorie.addEventListener("change", rafraichirCarte);
+uiCarte.selectTri.addEventListener("change", rafraichirCarte);
 
 async function chargerStocks() {
   const resultats = await Promise.allSettled(
@@ -73,7 +97,7 @@ async function chargerStocks() {
     }
   });
 
-  uiCarte.afficherPlats(plats, stocks);
+  rafraichirCarte();
 }
 
 // ---------------------------------------------------------------------------
@@ -98,8 +122,59 @@ async function chargerStocks() {
 // ---------------------------------------------------------------------------
 // US-09 et US-10 : la recherche
 // ---------------------------------------------------------------------------
-// let controleur = null;
-// uiCarte.champRecherche.addEventListener("input", async () => { … });
+let controleurRecherche = null;
+
+async function rechercherPlats(terme) {
+  // US-10 : annuler la recherche précédente si elle existe.
+  if (controleurRecherche) {
+    controleurRecherche.abort();
+  }
+
+  controleurRecherche = null;
+
+  if (terme.length < 2) {
+    platsRecherche = null;
+    uiCarte.effacerEtat();
+    rafraichirCarte();
+    return;
+  }
+
+  // Créer un nouveau contrôleur pour cette recherche.
+  const nouveauControleur = new AbortController();
+  controleurRecherche = nouveauControleur;
+
+  try {
+    const reponse = await obtenirJSON(
+      `${API}/recherche?q=${encodeURIComponent(terme)}`,
+      { signal: nouveauControleur.signal },
+    );
+
+    const idsTrouves = new Set(
+      reponse.resultats.map((resultat) => resultat.id),
+    );
+
+    platsRecherche = plats.filter((plat) => idsTrouves.has(plat.id));
+
+    uiCarte.effacerEtat();
+    rafraichirCarte();
+  } catch (erreur) {
+    // Ne pas afficher d'erreur lorsqu'une recherche est annulée.
+    if (erreur.name !== "AbortError") {
+      uiCarte.afficherErreur(
+        erreur.message || "Impossible d'effectuer la recherche.",
+        () => rechercherPlats(terme),
+      );
+    }
+  } finally {
+    if (controleurRecherche === nouveauControleur) {
+      controleurRecherche = null;
+    }
+  }
+}
+
+uiCarte.champRecherche.addEventListener("input", () => {
+  rechercherPlats(uiCarte.champRecherche.value.trim());
+});
 
 // ---------------------------------------------------------------------------
 // US-11 : ajouter un plat au panier
@@ -124,7 +199,7 @@ function rafraichirPanier() {
   uiPanier.afficherPanier(
     panier.lignes(),
     panier.total(),
-    panier.nombreArticles()
+    panier.nombreArticles(),
   );
 }
 
@@ -159,69 +234,12 @@ uiPanier.listeLignes.addEventListener("click", (evenement) => {
 // function rafraichirPanier() { … }
 // uiPanier.listeLignes.addEventListener("click", (evenement) => { … });
 
-
-
 // ---------------------------------------------------------------------------
 // Démarrage
 // ---------------------------------------------------------------------------
 // chargerCarte();
 // rafraichirPanier();
 
-
-uiPanier.formulaire.addEventListener("submit", async (evenement) => {
-  evenement.preventDefault();
-
-  const lignes = panier.lignes();
-
-  const donnees = {
-    client: document.querySelector("#client").value.trim(),
-    lignes: lignes.map((ligne) => ({
-      platId: ligne.id,
-      quantite: ligne.quantite,
-    })),
-  };
-
-  if (!donnees.client || donnees.lignes.length === 0) {
-    uiPanier.afficherMessage(
-      "Veuillez saisir votre nom et ajouter au moins un plat.",
-      "erreur"
-    );
-    return;
-  }
-
-  uiPanier.boutonCommander.disabled = true;
-
-  try {
-    const commande = await envoyerJSON(`${API}/commandes`, donnees);
-
-    uiPanier.afficherMessage(
-      `Commande n° ${commande.id} envoyée avec succès !`,
-      "succes"
-    );
-
-    lignes.forEach((ligne) => panier.retirer(ligne.id));
-    rafraichirPanier();
-    uiPanier.formulaire.reset();
-
-    } catch (erreur) {
-    if (erreur instanceof ErreurHttp && erreur.statut === 400) {
-      uiPanier.afficherMessage(
-        erreur.message,
-        "erreur",
-        erreur.details
-      );
-    } else {
-      uiPanier.afficherMessage(
-        "Serveur indisponible. Veuillez réessayer plus tard.",
-        "erreur"
-      );
-    }
-  } finally {
-    uiPanier.boutonCommander.disabled = false;
-  }
-});
-
-
+// ---------------------------------------------------------------------------
 // Démarrage
 chargerCarte();
-rafraichirPanier();
