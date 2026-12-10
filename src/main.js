@@ -121,7 +121,16 @@ async function chargerStocks() {
 // ---------------------------------------------------------------------------
 // US-09 et US-10 : la recherche
 // ---------------------------------------------------------------------------
+let controleurRecherche = null;
+
 async function rechercherPlats(terme) {
+  // US-10 : annuler la recherche précédente si elle existe.
+  if (controleurRecherche) {
+    controleurRecherche.abort();
+  }
+
+  controleurRecherche = null;
+
   if (terme.length < 2) {
     platsRecherche = null;
     uiCarte.effacerEtat();
@@ -129,9 +138,14 @@ async function rechercherPlats(terme) {
     return;
   }
 
+  // Créer un nouveau contrôleur pour cette recherche.
+  const nouveauControleur = new AbortController();
+  controleurRecherche = nouveauControleur;
+
   try {
     const reponse = await obtenirJSON(
       `${API}/recherche?q=${encodeURIComponent(terme)}`,
+      { signal: nouveauControleur.signal },
     );
 
     const idsTrouves = new Set(
@@ -143,10 +157,17 @@ async function rechercherPlats(terme) {
     uiCarte.effacerEtat();
     rafraichirCarte();
   } catch (erreur) {
-    uiCarte.afficherErreur(
-      erreur.message || "Impossible d'effectuer la recherche.",
-      () => rechercherPlats(terme),
-    );
+    // Ne pas afficher d'erreur lorsqu'une recherche est annulée.
+    if (erreur.name !== "AbortError") {
+      uiCarte.afficherErreur(
+        erreur.message || "Impossible d'effectuer la recherche.",
+        () => rechercherPlats(terme),
+      );
+    }
+  } finally {
+    if (controleurRecherche === nouveauControleur) {
+      controleurRecherche = null;
+    }
   }
 }
 
