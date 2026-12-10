@@ -186,17 +186,23 @@ uiPanier.formulaire.addEventListener("submit", async (evenement) => {
     rafraichirPanier();
     uiPanier.formulaire.reset();
 
-  } catch (erreur) {
-    uiPanier.afficherMessage(
-      erreur.message || "Impossible d'envoyer la commande.",
-      "erreur",
-      erreur instanceof ErreurHttp ? erreur.details : []
-    );
+    } catch (erreur) {
+    if (erreur instanceof ErreurHttp && erreur.statut === 400) {
+      uiPanier.afficherMessage(
+        erreur.message,
+        "erreur",
+        erreur.details
+      );
+    } else {
+      uiPanier.afficherMessage(
+        "Serveur indisponible. Veuillez réessayer plus tard.",
+        "erreur"
+      );
+    }
   } finally {
     uiPanier.boutonCommander.disabled = false;
   }
 });
-
 
 
 // Démarrage
