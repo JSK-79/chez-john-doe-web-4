@@ -7,11 +7,11 @@ import "./style.css";
 // Décommentez les imports au fur et à mesure des user stories :
 import { API, obtenirJSON } from "./api/client.js";
 // import { API, obtenirJSON, envoyerJSON, ErreurHttp } from "./api/client.js";
-// import { listerCategories, filtrerParCategorie, trierPlats } from "./metier/carte.js";
-// import { creerPanier } from "./metier/panier.js";
-// import { sauvegarderPanier, chargerPanier } from "./metier/stockage.js";
+import { listerCategories, filtrerParCategorie, trierPlats } from "./metier/carte.js";
+import { creerPanier } from "./metier/panier.js";
+import { sauvegarderPanier, chargerPanier } from "./metier/stockage.js";
 import * as uiCarte from "./ui/carte.js";
-// import * as uiPanier from "./ui/panier.js";
+import * as uiPanier from "./ui/panier.js";
 
 // ---------------------------------------------------------------------------
 // L'état de l'application
