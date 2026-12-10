@@ -7,7 +7,11 @@ import "./style.css";
 // Décommentez les imports au fur et à mesure des user stories :
 import { API, obtenirJSON } from "./api/client.js";
 // import { API, obtenirJSON, envoyerJSON, ErreurHttp } from "./api/client.js";
-import { listerCategories, filtrerParCategorie } from "./metier/carte.js";
+import {
+  listerCategories,
+  filtrerParCategorie,
+  trierPlats,
+} from "./metier/carte.js";
 // import { listerCategories, filtrerParCategorie, trierPlats } from "./metier/carte.js";
 // import { creerPanier } from "./metier/panier.js";
 // import { sauvegarderPanier, chargerPanier } from "./metier/stockage.js";
@@ -64,12 +68,16 @@ const stocks = new Map(); // id → quantité (US-08)
 // ---------------------------------------------------------------------------
 function rafraichirCarte() {
   const categorie = uiCarte.selectCategorie.value;
-  const platsFiltres = filtrerParCategorie(plats, categorie);
+  const critere = uiCarte.selectTri.value;
 
-  uiCarte.afficherPlats(platsFiltres, stocks);
+  const platsFiltres = filtrerParCategorie(plats, categorie);
+  const platsTries = trierPlats(platsFiltres, critere);
+
+  uiCarte.afficherPlats(platsTries, stocks);
 }
 
 uiCarte.selectCategorie.addEventListener("change", rafraichirCarte);
+uiCarte.selectTri.addEventListener("change", rafraichirCarte);
 
 async function chargerStocks() {
   const resultats = await Promise.allSettled(
